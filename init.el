@@ -365,7 +365,7 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
   (jd/omarchy-load-theme)
   (when (file-directory-p jd/omarchy-current-dir)
     (file-notify-add-watch jd/omarchy-current-dir '(change)
-                            #'jd/omarchy-theme-watch-callback))
+                           #'jd/omarchy-theme-watch-callback))
 
   ;; Enable flashing mode-line on errors
   (doom-themes-visual-bell-config)
@@ -374,7 +374,7 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
 
 
 ;; FONT -----------------------
-(defvar jd/default-font-size 90)
+(defvar jd/default-font-size 100)
 (set-face-attribute 'default nil :font "JetBrains Mono Nerd Font" :weight 'medium :height jd/default-font-size)
 (set-face-attribute 'fixed-pitch nil :font "JetBrains Mono Nerd Font" :weight 'medium :height jd/default-font-size)
 (set-face-attribute 'variable-pitch nil :font "JetBrains Mono Nerd Font" :height jd/default-font-size)
@@ -1175,9 +1175,9 @@ point is on that headline."
 
   ;; Increase the size of various headings
   (set-face-attribute 'org-document-title nil :font "JetBrains Mono Nerd Font" :weight 'bold :height 1.0)
-  (dolist (face '((org-level-1 . 1.0)
-                  (org-level-2 . 1.0)
-                  (org-level-3 . 1.0)
+  (dolist (face '((org-level-1 . 1.3)
+                  (org-level-2 . 1.2)
+                  (org-level-3 . 1.1)
                   (org-level-4 . 1.0)
                   (org-level-5 . 1.0)
                   (org-level-6 . 1.0)
@@ -1256,9 +1256,10 @@ point is on that headline."
   :hook ((org-mode . org-modern-mode)
          (org-agenda-finalize . org-modern-agenda))
   :custom
-  ;; Headers/stars stay exactly as-is (visible by default) -- don't hide or replace them
-  (org-modern-star nil)
-  (org-modern-hide-stars nil)
+  ;; Replace heading stars with org-modern's symbols. (org-indent-mode already
+  ;; hides the leading stars, so org-modern-hide-stars has no effect here.)
+  (org-modern-star 'replace)
+  (org-modern-hide-stars 'leading)
   ;; valign handles table alignment instead -- the two aren't compatible together
   (org-modern-table nil)
   ;; org-modern-indent draws block brackets instead. org-modern only skips its
