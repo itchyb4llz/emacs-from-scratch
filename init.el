@@ -374,10 +374,111 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
 
 
 ;; FONT -----------------------
+;; Font presets: a monospace font (code, tables, blocks, everything outside
+;; org) paired with a prose font (org body text and headings, which use
+;; `variable-pitch-mode'). Try them live with M-x jd/font-preset; set
+;; `jd/font-preset' below to the one you keep. Presets whose fonts aren't
+;; installed are skipped (startup falls back to "current").
 (defvar jd/default-font-size 100)
-(set-face-attribute 'default nil :font "JetBrains Mono Nerd Font" :weight 'medium :height jd/default-font-size)
-(set-face-attribute 'fixed-pitch nil :font "JetBrains Mono Nerd Font" :weight 'medium :height jd/default-font-size)
-(set-face-attribute 'variable-pitch nil :font "JetBrains Mono Nerd Font" :height jd/default-font-size)
+
+(defvar jd/font-presets
+  '(("current"        :mono "JetBrainsMono Nerd Font" :prose "JetBrainsMono Nerd Font"
+     :note "your setup so far: JetBrains Mono everywhere")
+    ("jetbrains+inter" :mono "JetBrainsMono Nerd Font" :prose "Inter"
+     :note "keep the code font, clean modern sans for notes")
+    ("jetbrains+plex" :mono "JetBrainsMono Nerd Font" :prose "IBM Plex Sans"
+     :note "keep the code font, warmer humanist sans for notes")
+    ("aporetic"       :mono "Aporetic Sans Mono" :prose "Aporetic Sans"
+     :note "Protesilaos' Emacs-tuned Iosevka family, matched metrics")
+    ("aporetic-prot"  :mono "Aporetic Serif Mono" :prose "Aporetic Sans"
+     :note "exactly what Protesilaos runs (2026)")
+    ("iosevka-aile"   :mono "Iosevka Nerd Font" :prose "Iosevka Aile"
+     :note "the classic Doom-community pairing; narrow, fits more")
+    ("iosevka-etoile" :mono "Iosevka Nerd Font" :prose "Iosevka Etoile"
+     :note "Iosevka code with a slab-serif for notes")
+    ("ia-writer"      :mono "iA Writer Mono S" :prose "iA Writer Quattro S"
+     :note "writing-app feel; already installed")
+    ("fira-code"      :mono "Fira Code" :prose "Inter"
+     :note "long-time favourite code font")
+    ("commit-mono"    :mono "CommitMono Nerd Font" :prose "Inter"
+     :note "newer, neutral, very even spacing")
+    ("victor-mono"    :mono "VictorMono Nerd Font" :prose "Inter"
+     :note "thin, with cursive italics for comments")
+    ("cascadia"       :mono "CaskaydiaCove Nerd Font" :prose "Inter"
+     :note "Microsoft's Cascadia Code, friendly and round")
+    ("adwaita"        :mono "Adwaita Mono" :prose "Adwaita Sans"
+     :note "GNOME's own pair; already installed"))
+  "Font pairings to choose from. Each entry: NAME :mono FAMILY :prose FAMILY
+and optionally :height (default `jd/default-font-size') and :weight.")
+
+(defvar jd/font-preset "iosevka-etoile"
+  "The font preset applied at startup (a name from `jd/font-presets').")
+
+(defvar jd/font--active nil "Plist of the preset currently applied.")
+
+(defun jd/font--installed-p (family)
+  (member family (font-family-list)))
+
+(defun jd/font--preset-installed-p (preset)
+  (and (jd/font--installed-p (plist-get preset :mono))
+       (jd/font--installed-p (plist-get preset :prose))))
+
+(defun jd/font-apply-org-headings ()
+  "Give org headings and the document title the active preset's prose font."
+  (when-let* ((prose (plist-get jd/font--active :prose)))
+    (dolist (face '(org-document-title org-level-1 org-level-2 org-level-3 org-level-4
+                                       org-level-5 org-level-6 org-level-7 org-level-8))
+      (when (facep face)
+        (set-face-attribute face nil :family prose)))))
+
+(defun jd/font--apply (preset)
+  (let ((mono (plist-get preset :mono))
+        (prose (plist-get preset :prose))
+        (height (or (plist-get preset :height) jd/default-font-size))
+        (weight (or (plist-get preset :weight) 'medium)))
+    (set-face-attribute 'default nil :family mono :weight weight :height height)
+    (set-face-attribute 'fixed-pitch nil :family mono :weight weight :height height)
+    (set-face-attribute 'variable-pitch nil :family prose :weight 'regular :height height)
+    ;; Nerd icons live in the Private Use Area. If the chosen mono font isn't
+    ;; a Nerd Font, draw them from JetBrains Mono's Nerd Font build anyway.
+    (when (jd/font--installed-p "JetBrainsMono Nerd Font")
+      (dolist (range '((#xe000 . #xf8ff) (#xf0000 . #xfffff)))
+        (set-fontset-font t range "JetBrainsMono Nerd Font")))
+    (setq jd/font--active preset)
+    (jd/font-apply-org-headings)))
+
+(defun jd/font-preset (name)
+  "Switch to font preset NAME from `jd/font-presets', live.
+Presets marked [missing] need their fonts installed first."
+  (interactive
+   (let* ((width (apply #'max (mapcar (lambda (p) (length (car p))) jd/font-presets)))
+          (annot (lambda (name)
+                   (let ((p (cdr (assoc name jd/font-presets))))
+                     (concat (make-string (- (+ width 2) (length name)) ?\s)
+                             (if (jd/font--preset-installed-p p) "" "[missing] ")
+                             (plist-get p :mono) " / " (plist-get p :prose)
+                             "  -- " (plist-get p :note)))))
+          (completion-extra-properties `(:annotation-function ,annot)))
+     (list (completing-read "Font preset: " jd/font-presets nil t))))
+  (let ((preset (cdr (assoc name jd/font-presets))))
+    (unless (jd/font--preset-installed-p preset)
+      (user-error "Font preset %s needs %s and %s installed"
+                  name (plist-get preset :mono) (plist-get preset :prose)))
+    (jd/font--apply preset)
+    (message "Font preset: %s (to keep it, set jd/font-preset to %S)" name name)))
+
+(defun jd/font-apply-startup (&optional _frame)
+  "Apply `jd/font-preset', or \"current\" if its fonts aren't installed."
+  (when (display-graphic-p)
+    (let ((preset (cdr (assoc jd/font-preset jd/font-presets))))
+      (jd/font--apply (if (and preset (jd/font--preset-installed-p preset))
+                          preset
+                        (cdr (assoc "current" jd/font-presets)))))
+    (remove-hook 'server-after-make-frame-hook #'jd/font-apply-startup)))
+
+(if (daemonp)
+    (add-hook 'server-after-make-frame-hook #'jd/font-apply-startup)
+  (jd/font-apply-startup))
 
 ;; ICONS -----------------------
 ;; nerd-icons replaces all-the-icons: it draws from the Nerd Font you already
@@ -512,7 +613,8 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
   "t"   '(:ignore t :which-key "toggles")
   "tw"  'whitespace-mode
   "ts"  '(jinx-mode :which-key "spell check")
-  "tt"  '(consult-theme :which-key "choose theme"))
+  "tt"  '(consult-theme :which-key "choose theme")
+  "tf"  '(jd/font-preset :which-key "choose font preset"))
 
 (defun jd/open-config ()
   "Open this init.el."
@@ -1174,16 +1276,19 @@ point is on that headline."
   (push '("conf-unix" . conf-unix) org-src-lang-modes)
 
   ;; Increase the size of various headings
-  (set-face-attribute 'org-document-title nil :font "JetBrains Mono Nerd Font" :weight 'bold :height 1.0)
-  (dolist (face '((org-level-1 . 1.3)
-                  (org-level-2 . 1.2)
-                  (org-level-3 . 1.1)
+  ;; (The font family for these comes from the active font preset -- see
+  ;; `jd/font-apply-org-headings' in the FONT section.)
+  (set-face-attribute 'org-document-title nil :weight 'bold :height 1.3)
+  (dolist (face '((org-level-1 . 1.0)
+                  (org-level-2 . 1.0)
+                  (org-level-3 . 1.0)
                   (org-level-4 . 1.0)
                   (org-level-5 . 1.0)
                   (org-level-6 . 1.0)
                   (org-level-7 . 1.0)
                   (org-level-8 . 1.0)))
-    (set-face-attribute (car face) nil :font "JetBrains Mono Nerd Font" :weight 'medium :height (cdr face)))
+    (set-face-attribute (car face) nil :weight 'medium :height (cdr face)))
+  (jd/font-apply-org-headings)
 
   ;; Make sure org-indent face is available
   (require 'org-indent)
