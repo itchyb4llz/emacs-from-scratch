@@ -379,7 +379,7 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
 ;; `variable-pitch-mode'). Try them live with M-x jd/font-preset; set
 ;; `jd/font-preset' below to the one you keep. Presets whose fonts aren't
 ;; installed are skipped (startup falls back to "current").
-(defvar jd/default-font-size 100)
+(defvar jd/default-font-size 95)
 
 (defvar jd/font-presets
   '(("current"        :mono "JetBrainsMono Nerd Font" :prose "JetBrainsMono Nerd Font"
