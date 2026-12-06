@@ -224,7 +224,8 @@
     ("osaka-jade" . doom-city-lights)
     ("retro-82" . doom-outrun-electric)
     ("ristretto" . doom-monokai-ristretto)
-    ("rose-pine" . doom-fairy-floss)
+    ("rose-pine" . doom-rose-pine-dawn)
+    ("rose-pine-dark" . doom-rose-pine)
     ("solitude" . doom-plain-dark)
     ("tokyo-night" . doom-tokyo-night)
     ("vantablack" . doom-homage-black)
@@ -358,6 +359,10 @@ display-based `color-name-to-rgb' snaps to a palette on terminals/daemons)."
 
 (use-package doom-themes
   :straight t
+  :init
+  ;; Local themes built on doom-themes (doom-rose-pine, doom-rose-pine-dawn).
+  (add-to-list 'custom-theme-load-path
+               (expand-file-name "themes" (file-name-directory (or load-file-name user-init-file))))
   :config
   ;; Global settings (defaults)
   (setq doom-themes-enable-bold t
